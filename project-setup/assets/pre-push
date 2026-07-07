@@ -1,0 +1,64 @@
+#!/bin/sh
+#
+# pre-push — страховка чистой публикации.
+# Отклоняет пуш, если в пушимых коммитах есть:
+#   * запрещённые пути (служебные файлы / приватная папка), либо
+#   * ИИ-маркеры в сообщениях коммитов.
+# Инвариант: служебные файлы вообще не попадают в git-историю, так что
+# в норме hook не срабатывает — это последний рубеж на случай ошибки.
+#
+# stdin (по одной строке на ref): <local_ref> <local_sha> <remote_ref> <remote_sha>
+
+set -eu
+
+Z40="0000000000000000000000000000000000000000"
+
+# Пути, которых не должно быть в публичной истории.
+# ВНИМАНИЕ: docs/ НЕ запрещаем — папка может стать публичной.
+forbidden_path_re='(^|/)CLAUDE\.md$|(^|/)\.claude/|(^|/)Тз\.md$|(^|/)artefacts/'
+
+# Маркеры «следа нейросети» в сообщениях коммитов.
+ai_marker_re='Co-Authored-By.*Claude|Generated with|Claude Code|Anthropic|🤖'
+
+fail=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	# Удаление ветки (local_sha = нули) — проверять нечего.
+	[ "$local_sha" = "$Z40" ] && continue
+
+	# Диапазон пушимых коммитов.
+	if [ "$remote_sha" = "$Z40" ]; then
+		# Новая ветка на remote: берём коммиты, ещё не достижимые ни из одного remote-ref.
+		range=$(git rev-list "$local_sha" --not --remotes)
+	else
+		range=$(git rev-list "$remote_sha..$local_sha")
+	fi
+
+	[ -z "$range" ] && continue
+
+	for sha in $range; do
+		# 1) Запрещённые пути в дереве коммита.
+		bad_paths=$(git ls-tree -r --name-only "$sha" | grep -aE "$forbidden_path_re" || true)
+		if [ -n "$bad_paths" ]; then
+			echo "pre-push: ОТКЛОНЕНО — в коммите $sha запрещённые пути:" >&2
+			echo "$bad_paths" | sed 's/^/  /' >&2
+			fail=1
+		fi
+
+		# 2) ИИ-маркеры в сообщении коммита (заголовок + тело).
+		msg=$(git log -1 --format='%B' "$sha")
+		bad_msg=$(printf '%s' "$msg" | grep -aE "$ai_marker_re" || true)
+		if [ -n "$bad_msg" ]; then
+			echo "pre-push: ОТКЛОНЕНО — в сообщении коммита $sha ИИ-маркеры:" >&2
+			echo "$bad_msg" | sed 's/^/  /' >&2
+			fail=1
+		fi
+	done
+done
+
+if [ "$fail" -ne 0 ]; then
+	echo "pre-push: пуш остановлен. Исправьте историю (git rebase / filter-repo) и повторите." >&2
+	exit 1
+fi
+
+exit 0
