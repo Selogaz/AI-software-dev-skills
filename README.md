@@ -1,10 +1,8 @@
-# Скиллы многосессионного воркфлоу для Claude Code
+# AI Software Dev Skills 🤖
 
-Пять юзер-левел скиллов, кодирующих одну методику: большая работа режется на юниты «один юнит =
-одна сессия дешёвой модели», каждый юнит получает paste-ready промпт с жёстким Definition of Done,
-а проверка отделена от исполнения (независимые аудиты, read-only ревью, судья с вердиктами).
-Методика выросла из пиксель-перфект вёрстки, но скиллы **независимы от стека и работодателя**:
-всё проектное они выясняют разведкой (CLAUDE.md, конфиги, живые доки), а не предполагают.
+> **🇬🇧 EN**: A set of 5 user-level skills for Claude Code that encode a specific methodology: large tasks are broken down into units ("one unit = one cheap model session"). Each unit gets a paste-ready prompt with a strict Definition of Done, and verification is separated from execution (independent audits, read-only reviews). Stack-agnostic.
+> 
+> **🇷🇺 RU**: Пять юзер-левел скиллов, кодирующих методику: большая работа режется на юниты «один юнит = одна сессия дешёвой модели», каждый юнит получает paste-ready промпт с жёстким Definition of Done, а проверка отделена от исполнения (независимые аудиты, read-only ревью). Методика выросла из пиксель-перфект вёрстки, но скиллы **независимы от стека и работодателя**: всё проектное они выясняют разведкой (CLAUDE.md, конфиги, живые доки), а не предполагают.
 
 Тела скиллов — на русском.
 
